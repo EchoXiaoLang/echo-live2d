@@ -1,0 +1,131 @@
+name: shuziren
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shuziren
+      POSTGRES_USER: shuziren
+      POSTGRES_PASSWORD: shuziren
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shuziren -d shuziren"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123456
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+psycopg://shuziren:shuziren@postgres:5432/shuziren
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio123456
+      S3_BUCKET: shuziren
+      JWT_SECRET: dev-secret-change-me
+      APP_MASTER_KEY: dev-master-key-change-me
+      # 可选：ASR/TTS 第三方 HTTP JSON provider（替换 stub）
+      # ASR_PROVIDER: http_json
+      # ASR_HTTP_BASE_URL: https://your-asr.example.com
+      # ASR_HTTP_PARTIAL_PATH: /asr/partial
+      # ASR_HTTP_FINAL_PATH: /asr/final
+      # ASR_HTTP_API_KEY: ""
+      # TTS_PROVIDER: http_json
+      # TTS_HTTP_BASE_URL: https://your-tts.example.com
+      # TTS_HTTP_PATH: /tts
+      # TTS_HTTP_API_KEY: ""
+      # TTS_HTTP_SAMPLE_RATE: "16000"
+      # 可选：第三方 Agent SSE（如未使用 DB Providers，可用 env 方式）
+      # AGENT_PROVIDER: third_party_sse
+      # THIRD_PARTY_AGENT_BASE_URL: https://your-agent.example.com
+      # THIRD_PARTY_AGENT_SSE_PATH: /sse
+      # THIRD_PARTY_AGENT_API_KEY: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:8000
+      NEXT_PUBLIC_WS_BASE: ws://localhost:8000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+psycopg://shuziren:shuziren@postgres:5432/shuziren
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio123456
+      S3_BUCKET: shuziren
+      JWT_SECRET: dev-secret-change-me
+      APP_MASTER_KEY: dev-master-key-change-me
+      INIT_ADMIN_EMAIL: admin@example.com
+      INIT_ADMIN_PASSWORD: admin123456
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: ["python", "-m", "app.migrate"]
+    restart: "no"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+

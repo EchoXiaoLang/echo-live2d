@@ -1,0 +1,83 @@
+# ---------- OS / Editor ----------
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+.vscode/
+.idea/
+*.iml
+
+# ---------- Logs ----------
+*.log
+logs/
+*.pid
+*.seed
+
+# ---------- Env / Secrets ----------
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+ENV/
+env/
+
+# Conda
+.conda/
+*.conda
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------- Node / Frontend ----------
+node_modules/
+**/node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.yarn-cache/
+
+# Next.js / React build artifacts
+.next/
+**/.next/
+out/
+dist/
+build/
+**/dist/
+**/build/
+
+# TypeScript caches
+*.tsbuildinfo
+
+# ---------- Turbo / Nx / Vite caches (just in case) ----------
+.turbo/
+.nx/
+.vite/
+
+# ---------- Docker / Local data ----------
+**/.docker/
+data/
+tmp/
+temp/
+
+# MinIO / Postgres bind-mounts if present in repo
+minio-data/
+postgres-data/
+pgdata/
+
